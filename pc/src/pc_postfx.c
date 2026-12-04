@@ -33,11 +33,12 @@ extern char* pc_load_text_file(const char* path);
 
 /* Mode codes — values are part of the JS↔C ABI, see pc_postfx.h. */
 typedef enum {
-    PFX_OFF           = PC_POSTFX_OFF,
-    PFX_CRT_BASIC     = PC_POSTFX_CRT_BASIC,
-    PFX_CRT_FULL      = PC_POSTFX_CRT_FULL,
-    PFX_LCD           = PC_POSTFX_LCD,
-    PFX_CMYK_HALFTONE = PC_POSTFX_CMYK_HALFTONE
+    PFX_OFF                 = PC_POSTFX_OFF,
+    PFX_CRT_BASIC           = PC_POSTFX_CRT_BASIC,
+    PFX_CRT_FULL            = PC_POSTFX_CRT_FULL,
+    PFX_LCD                 = PC_POSTFX_LCD,
+    PFX_CMYK_HALFTONE       = PC_POSTFX_CMYK_HALFTONE,
+    PFX_CMYK_HALFTONE_DEPTH = PC_POSTFX_CMYK_HALFTONE_DEPTH
 } PostFxMode;
 
 static struct {
@@ -49,7 +50,7 @@ static struct {
     int fbo_w, fbo_h;
     GLuint fbo;
     GLuint color_tex;
-    GLuint depth_rbo;
+    GLuint depth_tex;
 
     GLuint vao;
     GLuint vbo;
@@ -61,6 +62,17 @@ static struct {
     GLint  u_crt_game,  u_crt_canvasSize, u_crt_grille, u_crt_boost, u_crt_scan;
     GLint  u_lcd_game,  u_lcd_canvasSize;
     GLint  u_ht_game,   u_ht_canvasSize;
+    GLint  u_ht_depth,  u_ht_depthMode, u_ht_hasPersp;
+    GLint  u_ht_projZ,  u_ht_depthRange;
+    GLint  u_ht_near,   u_ht_far,       u_ht_maxIntensity;
+
+    int    has_persp;
+    float  proj_p22, proj_p23;
+    float  depth_nearz, depth_farz;
+
+    float  ht_near_dist;
+    float  ht_far_dist;
+    float  ht_max_intensity;
 
     int prev_fbo_bound; /* whether begin_frame bound the FBO this frame */
 } s;
@@ -106,7 +118,7 @@ static void ensure_fbo(int w, int h) {
 
     if (!s.fbo) glGenFramebuffers(1, &s.fbo);
     if (!s.color_tex) glGenTextures(1, &s.color_tex);
-    if (!s.depth_rbo) glGenRenderbuffers(1, &s.depth_rbo);
+    if (!s.depth_tex) glGenTextures(1, &s.depth_tex);
 
     glBindTexture(GL_TEXTURE_2D, s.color_tex);
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
@@ -115,14 +127,22 @@ static void ensure_fbo(int w, int h) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-    glBindRenderbuffer(GL_RENDERBUFFER, s.depth_rbo);
-    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, w, h);
+    /* Sampleable 24-bit depth texture (WebGL2 / GLES 3.0 core) so depth-mapped
+     * post-processing shaders can linearize camera distance per fragment. */
+    glBindTexture(GL_TEXTURE_2D, s.depth_tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, w, h, 0,
+                 GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, NULL);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glBindTexture(GL_TEXTURE_2D, 0);
 
     glBindFramebuffer(GL_FRAMEBUFFER, s.fbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
                            GL_TEXTURE_2D, s.color_tex, 0);
-    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
-                              GL_RENDERBUFFER, s.depth_rbo);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT,
+                           GL_TEXTURE_2D, s.depth_tex, 0);
     GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
     if (status != GL_FRAMEBUFFER_COMPLETE) {
         fprintf(stderr, "[postfx] framebuffer incomplete: 0x%x\n", status);
@@ -186,6 +206,18 @@ void pc_postfx_init(void) {
     s.u_lcd_canvasSize = glGetUniformLocation(s.prog_lcd, "u_canvasSize");
     s.u_ht_game        = glGetUniformLocation(s.prog_ht,  "u_game");
     s.u_ht_canvasSize  = glGetUniformLocation(s.prog_ht,  "u_canvasSize");
+    s.u_ht_depth       = glGetUniformLocation(s.prog_ht,  "u_depth");
+    s.u_ht_depthMode   = glGetUniformLocation(s.prog_ht,  "u_depthMode");
+    s.u_ht_hasPersp    = glGetUniformLocation(s.prog_ht,  "u_hasPersp");
+    s.u_ht_projZ       = glGetUniformLocation(s.prog_ht,  "u_projZ");
+    s.u_ht_depthRange  = glGetUniformLocation(s.prog_ht,  "u_depthRange");
+    s.u_ht_near        = glGetUniformLocation(s.prog_ht,  "u_htNear");
+    s.u_ht_far         = glGetUniformLocation(s.prog_ht,  "u_htFar");
+    s.u_ht_maxIntensity = glGetUniformLocation(s.prog_ht, "u_htMaxIntensity");
+
+    if (s.ht_near_dist <= 0.0f) s.ht_near_dist = 480.0f;
+    if (s.ht_far_dist  <= 0.0f) s.ht_far_dist  = 820.0f;
+    if (s.ht_max_intensity <= 0.0f) s.ht_max_intensity = 1.0f;
 
     glGenVertexArrays(1, &s.vao);
     glBindVertexArray(s.vao);
@@ -209,7 +241,7 @@ void pc_postfx_shutdown(void) {
     if (!s.initialized) return;
     if (s.fbo)       glDeleteFramebuffers(1, &s.fbo);
     if (s.color_tex) glDeleteTextures(1, &s.color_tex);
-    if (s.depth_rbo) glDeleteRenderbuffers(1, &s.depth_rbo);
+    if (s.depth_tex) glDeleteTextures(1, &s.depth_tex);
     if (s.vbo)       glDeleteBuffers(1, &s.vbo);
     if (s.vao)       glDeleteVertexArrays(1, &s.vao);
     if (s.prog_crt)  glDeleteProgram(s.prog_crt);
@@ -220,6 +252,7 @@ void pc_postfx_shutdown(void) {
 
 void pc_postfx_begin_frame(void) {
     s.prev_fbo_bound = 0;
+    s.has_persp = 0;
     if (!s.initialized || s.init_failed) return;
     if (s.mode == PFX_OFF) return;
     if (g_pc_window_w <= 0 || g_pc_window_h <= 0) return;
@@ -229,6 +262,23 @@ void pc_postfx_begin_frame(void) {
 
     glBindFramebuffer(GL_FRAMEBUFFER, s.fbo);
     s.prev_fbo_bound = 1;
+}
+
+void pc_postfx_record_projection(float p22, float p23, float nearz, float farz) {
+    /* Lock onto the first real 3D perspective projection of each frame (the
+     * main world view) so later 3D submenu/icon overlays don't override it. */
+    if (s.has_persp) return;
+    if (p23 > -1e-4f && p23 < 1e-4f) return;
+    s.proj_p22 = p22;
+    s.proj_p23 = p23;
+    if (farz - nearz > 1e-4f) {
+        s.depth_nearz = nearz;
+        s.depth_farz  = farz;
+    } else {
+        s.depth_nearz = 0.0f;
+        s.depth_farz  = 1.0f;
+    }
+    s.has_persp = 1;
 }
 
 void pc_postfx_end_frame(void) {
@@ -258,6 +308,7 @@ void pc_postfx_end_frame(void) {
             u_canvasSize = s.u_lcd_canvasSize;
             break;
         case PFX_CMYK_HALFTONE:
+        case PFX_CMYK_HALFTONE_DEPTH:
             prog = s.prog_ht;
             u_game = s.u_ht_game;
             u_canvasSize = s.u_ht_canvasSize;
@@ -279,11 +330,29 @@ void pc_postfx_end_frame(void) {
         glUniform1f(s.u_crt_grille, 0.18f);
         glUniform1f(s.u_crt_boost,  1.18f);
         glUniform1f(s.u_crt_scan,   0.40f);
+    } else if (s.mode == PFX_CMYK_HALFTONE || s.mode == PFX_CMYK_HALFTONE_DEPTH) {
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, s.depth_tex);
+        glUniform1i(s.u_ht_depth, 1);
+        glUniform1i(s.u_ht_depthMode, s.mode == PFX_CMYK_HALFTONE_DEPTH ? 1 : 0);
+        glUniform1i(s.u_ht_hasPersp, s.has_persp);
+        glUniform2f(s.u_ht_projZ, s.proj_p22, s.proj_p23);
+        glUniform2f(s.u_ht_depthRange, s.depth_nearz, s.depth_farz);
+        glUniform1f(s.u_ht_near, s.ht_near_dist);
+        glUniform1f(s.u_ht_far, s.ht_far_dist);
+        glUniform1f(s.u_ht_maxIntensity, s.ht_max_intensity);
     }
 
     glBindVertexArray(s.vao);
     glDrawArrays(GL_TRIANGLES, 0, 3);
     glBindVertexArray(0);
+
+    /* Unbind FBO textures before next frame attaches them to s.fbo
+     * (prevents WebGL2 feedback-loop warnings). */
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, 0);
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, 0);
 
     /* Restore GX state for the next frame's draws: rebinds the game's
      * VAO/VBO/EBO, marks shader/uniforms dirty, re-enables depth and
@@ -294,12 +363,24 @@ void pc_postfx_end_frame(void) {
 EMSCRIPTEN_KEEPALIVE
 void pc_postfx_set_mode(int code) {
     switch (code) {
-        case PC_POSTFX_CRT_BASIC:     s.mode = PFX_CRT_BASIC;     break;
-        case PC_POSTFX_CRT_FULL:      s.mode = PFX_CRT_FULL;      break;
-        case PC_POSTFX_LCD:           s.mode = PFX_LCD;           break;
-        case PC_POSTFX_CMYK_HALFTONE: s.mode = PFX_CMYK_HALFTONE; break;
-        default:                      s.mode = PFX_OFF;           break;
+        case PC_POSTFX_CRT_BASIC:           s.mode = PFX_CRT_BASIC;           break;
+        case PC_POSTFX_CRT_FULL:            s.mode = PFX_CRT_FULL;            break;
+        case PC_POSTFX_LCD:                 s.mode = PFX_LCD;                 break;
+        case PC_POSTFX_CMYK_HALFTONE:       s.mode = PFX_CMYK_HALFTONE;       break;
+        case PC_POSTFX_CMYK_HALFTONE_DEPTH: s.mode = PFX_CMYK_HALFTONE_DEPTH; break;
+        default:                            s.mode = PFX_OFF;                 break;
     }
+}
+
+EMSCRIPTEN_KEEPALIVE
+void pc_postfx_set_halftone_depth(float near_dist, float far_dist, float max_intensity) {
+    if (near_dist < 10.0f) near_dist = 10.0f;
+    if (far_dist < near_dist + 20.0f) far_dist = near_dist + 20.0f;
+    if (max_intensity < 0.0f) max_intensity = 0.0f;
+    if (max_intensity > 1.0f) max_intensity = 1.0f;
+    s.ht_near_dist = near_dist;
+    s.ht_far_dist = far_dist;
+    s.ht_max_intensity = max_intensity;
 }
 
 #else /* !__EMSCRIPTEN__ */
@@ -309,5 +390,11 @@ void pc_postfx_shutdown(void)          {}
 void pc_postfx_begin_frame(void)       {}
 void pc_postfx_end_frame(void)         {}
 void pc_postfx_set_mode(int code)      { (void)code; }
+void pc_postfx_record_projection(float p22, float p23, float nearz, float farz) {
+    (void)p22; (void)p23; (void)nearz; (void)farz;
+}
+void pc_postfx_set_halftone_depth(float near_dist, float far_dist, float max_intensity) {
+    (void)near_dist; (void)far_dist; (void)max_intensity;
+}
 
 #endif

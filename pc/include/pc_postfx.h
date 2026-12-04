@@ -41,16 +41,25 @@ void pc_postfx_end_frame(void);
  * not be renumbered (treat like a wire format). ASCII is intentionally
  * mapped to OFF because its overlay lives in JS; this enum only covers
  * what C can render. */
-#define PC_POSTFX_OFF            0
-#define PC_POSTFX_CRT_BASIC      1
-#define PC_POSTFX_CRT_FULL       2
-#define PC_POSTFX_LCD            3
-#define PC_POSTFX_CMYK_HALFTONE  4
+#define PC_POSTFX_OFF                 0
+#define PC_POSTFX_CRT_BASIC           1
+#define PC_POSTFX_CRT_FULL            2
+#define PC_POSTFX_LCD                 3
+#define PC_POSTFX_CMYK_HALFTONE       4
+#define PC_POSTFX_CMYK_HALFTONE_DEPTH 5
 
 /* Set the active mode. JS dispatches the dropdown value's mapped code
  * here via Module._pc_postfx_set_mode (the same direct-export pattern
  * used by pc_input_touch_*). Out-of-range values map to OFF. */
 void pc_postfx_set_mode(int code);
+
+/* Record the main 3D perspective projection (row 2 Z terms) and active
+ * viewport depth range for depth-based postfx linearization. */
+void pc_postfx_record_projection(float p22, float p23, float nearz, float farz);
+
+/* Tune depth-mapped halftone distance ramp (in world units) and max blend
+ * intensity [0..1]. Exported to JS for live settings sliders. */
+void pc_postfx_set_halftone_depth(float near_dist, float far_dist, float max_intensity);
 
 #ifdef __cplusplus
 }

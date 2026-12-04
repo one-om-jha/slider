@@ -298,8 +298,26 @@
                     <option value="crt-full">CRT Full</option>
                     <option value="lcd">LCD</option>
                     <option value="cmyk-halftone">CMYK Halftone</option>
+                    <option value="cmyk-halftone-depth">CMYK Halftone (Depth)</option>
                     <option value="ascii">ASCII</option>
                 </select>
+            </div>
+            <div id="postfx-depth-controls" style="display:none">
+                <div class="row">
+                    <label for="postfx-ht-near">Start dist</label>
+                    <input id="postfx-ht-near" type="range" min="200" max="900" step="10" value="480" />
+                    <span id="postfx-ht-near-val" style="opacity:0.7; font-variant-numeric: tabular-nums; min-width: 3.5em; text-align: right;">480</span>
+                </div>
+                <div class="row">
+                    <label for="postfx-ht-far">Full dist</label>
+                    <input id="postfx-ht-far" type="range" min="350" max="1400" step="10" value="820" />
+                    <span id="postfx-ht-far-val" style="opacity:0.7; font-variant-numeric: tabular-nums; min-width: 3.5em; text-align: right;">820</span>
+                </div>
+                <div class="row">
+                    <label for="postfx-ht-intensity">Intensity</label>
+                    <input id="postfx-ht-intensity" type="range" min="20" max="100" step="5" value="100" />
+                    <span id="postfx-ht-intensity-val" style="opacity:0.7; font-variant-numeric: tabular-nums; min-width: 3.5em; text-align: right;">100%</span>
+                </div>
             </div>
 
             <h3>Control Assignments</h3>

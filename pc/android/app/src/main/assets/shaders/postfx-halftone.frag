@@ -21,6 +21,14 @@ out vec4 outColor;
 
 uniform sampler2D u_game;
 uniform vec2 u_canvasSize;
+uniform highp sampler2D u_depth;
+uniform int u_depthMode;
+uniform int u_hasPersp;
+uniform highp vec2 u_projZ;        // (P[2][2], P[2][3]) from GX perspective matrix
+uniform highp vec2 u_depthRange;   // (nearz, farz) from GXSetViewport
+uniform float u_htNear;            // world distance where halftone starts (0%)
+uniform float u_htFar;             // world distance where halftone hits max (100%)
+uniform float u_htMaxIntensity;    // max halftone blend [0..1]
 
 const float CELL_PX  = 7.0;    // canvas px per halftone cell
 const float DOT_BLUR = 0.05;   // dot edge softness, in cell-uv units
@@ -96,8 +104,37 @@ float halftoneInk(vec2 fragXY, float angleDeg, vec2 regOff, int channel) {
     return 1.0 - smoothstep(r - DOT_BLUR, r + DOT_BLUR, d);
 }
 
+float computeDepthIntensity(vec2 uv, vec3 origCol) {
+    if (u_depthMode == 0) return 1.0;
+    if (u_hasPersp == 0) return 0.0;
+
+    highp float zBuf = texture(u_depth, uv).r;
+    if (zBuf >= 0.9995) {
+        // Cleared background: keep pure-black fades/letterboxes clean, apply full
+        // halftone to non-black sky/backdrop.
+        float lum = dot(origCol, vec3(0.299, 0.587, 0.114));
+        return lum < 0.02 ? 0.0 : u_htMaxIntensity;
+    }
+
+    highp float span = max(u_depthRange.y - u_depthRange.x, 1e-5);
+    highp float ndcZ = 2.0 * (zBuf - u_depthRange.x) / span - 1.0;
+    highp float denom = ndcZ + u_projZ.x;
+    highp float dist = (denom < -1e-5) ? (u_projZ.y / denom) : 1e6;
+
+    float nearD = max(u_htNear, 1.0);
+    float farD = max(u_htFar, nearD + 1.0);
+    return smoothstep(nearD, farD, float(dist)) * clamp(u_htMaxIntensity, 0.0, 1.0);
+}
+
 void main() {
     vec2 px = gl_FragCoord.xy;
+    vec3 origCol = texture(u_game, v_uv).rgb;
+    float intensity = computeDepthIntensity(v_uv, origCol);
+
+    if (intensity <= 0.001) {
+        outColor = vec4(origCol, 1.0);
+        return;
+    }
 
     float dotC = halftoneInk(px, ANG_C, REG_C, 0);
     float dotM = halftoneInk(px, ANG_M, REG_M, 1);
@@ -116,5 +153,6 @@ void main() {
     float g = hash21(floor(px));
     col *= 1.0 - GRAIN_AMT * g;
 
-    outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    vec3 finalCol = mix(origCol, clamp(col, 0.0, 1.0), intensity);
+    outColor = vec4(finalCol, 1.0);
 }

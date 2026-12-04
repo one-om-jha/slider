@@ -607,6 +607,14 @@ void pc_gx_flush_vertices(void) {
         unsigned int dirty = g_gx.dirty;
         #define UL(field) g_gx.uloc.field
 
+        if (g_gx.projection_type == GX_PERSPECTIVE) {
+            pc_postfx_record_projection(
+                g_gx.projection_mtx[2][2],
+                g_gx.projection_mtx[2][3],
+                g_gx.viewport[4],
+                g_gx.viewport[5]);
+        }
+
         if (dirty & PC_GX_DIRTY_PROJECTION) {
             loc = UL(projection);
             if (loc >= 0) {

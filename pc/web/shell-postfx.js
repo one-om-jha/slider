@@ -25,12 +25,13 @@
      * pc/include/pc_postfx.h. 'ascii' maps to OFF because C doesn't
      * render ASCII — the JS overlay loop below does. */
     var MODE_CODES = {
-        'off':            0,
-        'crt-basic':      1,
-        'crt-full':       2,
-        'lcd':            3,
-        'cmyk-halftone':  4,
-        'ascii':          0
+        'off':                 0,
+        'crt-basic':           1,
+        'crt-full':            2,
+        'lcd':                 3,
+        'cmyk-halftone':       4,
+        'cmyk-halftone-depth': 5,
+        'ascii':               0
     };
 
     /* ---- ASCII config ------------------------------------------------ */
@@ -63,8 +64,13 @@
     })(CHARS);
 
     /* ---- settings ---------------------------------------------------- */
-    /* Mode: off | ascii | crt-basic | crt-full | lcd | cmyk-halftone */
-    var DEFAULTS = { mode: 'off' };
+    /* Mode: off | ascii | crt-basic | crt-full | lcd | cmyk-halftone | cmyk-halftone-depth */
+    var DEFAULTS = {
+        mode: 'off',
+        htNear: 480,
+        htFar: 820,
+        htIntensity: 100
+    };
     function loadSettings() {
         try {
             var raw = localStorage.getItem(SETTINGS_KEY);
@@ -254,16 +260,50 @@
         try { fn(code); } catch (e) { /* wasm not ready yet */ }
     }
 
+    function pushDepthParamsToWasm() {
+        if (typeof Module === 'undefined') return;
+        var fn = Module._pc_postfx_set_halftone_depth;
+        if (!fn) return;
+        var near = Number(settings.htNear);
+        var far = Number(settings.htFar);
+        var pct = Number(settings.htIntensity);
+        if (!isFinite(near)) near = DEFAULTS.htNear;
+        if (!isFinite(far)) far = DEFAULTS.htFar;
+        if (!isFinite(pct)) pct = DEFAULTS.htIntensity;
+        if (far < near + 20) far = near + 20;
+        try { fn(near, far, Math.max(0, Math.min(1, pct / 100))); } catch (e) {}
+    }
+
+    function syncDepthControlsUi() {
+        var box = document.getElementById('postfx-depth-controls');
+        if (box) box.style.display = (settings.mode === 'cmyk-halftone-depth') ? '' : 'none';
+        var nearIn = document.getElementById('postfx-ht-near');
+        var farIn = document.getElementById('postfx-ht-far');
+        var intIn = document.getElementById('postfx-ht-intensity');
+        var nearVal = document.getElementById('postfx-ht-near-val');
+        var farVal = document.getElementById('postfx-ht-far-val');
+        var intVal = document.getElementById('postfx-ht-intensity-val');
+        if (nearIn) nearIn.value = String(settings.htNear);
+        if (farIn) farIn.value = String(settings.htFar);
+        if (intIn) intIn.value = String(settings.htIntensity);
+        if (nearVal) nearVal.textContent = String(settings.htNear);
+        if (farVal) farVal.textContent = String(settings.htFar);
+        if (intVal) intVal.textContent = String(settings.htIntensity) + '%';
+    }
+
     function setMode(mode) {
         if (mode !== 'off' && mode !== 'ascii' &&
             mode !== 'crt-basic' && mode !== 'crt-full' &&
-            mode !== 'lcd' && mode !== 'cmyk-halftone') mode = 'off';
+            mode !== 'lcd' && mode !== 'cmyk-halftone' &&
+            mode !== 'cmyk-halftone-depth') mode = 'off';
         settings.mode = mode;
         saveSettings(settings);
 
         /* C-side handles crt/lcd/halftone; ascii/off pass through and
          * leave the JS overlay to do its thing (or nothing). */
+        pushDepthParamsToWasm();
         pushModeToWasm(mode);
+        syncDepthControlsUi();
 
         var ov = document.getElementById('postfx-overlay');
         if (ov) ov.style.display = (mode === 'ascii') ? 'block' : 'none';
@@ -287,6 +327,23 @@
             sel.value = settings.mode;
             sel.addEventListener('change', function () { setMode(sel.value); });
         }
+        var nearIn = document.getElementById('postfx-ht-near');
+        var farIn = document.getElementById('postfx-ht-far');
+        var intIn = document.getElementById('postfx-ht-intensity');
+        function onDepthSliderChange() {
+            if (nearIn) settings.htNear = parseInt(nearIn.value, 10) || DEFAULTS.htNear;
+            if (farIn) settings.htFar = parseInt(farIn.value, 10) || DEFAULTS.htFar;
+            if (intIn) settings.htIntensity = parseInt(intIn.value, 10) || DEFAULTS.htIntensity;
+            if (settings.htFar < settings.htNear + 40) {
+                settings.htFar = settings.htNear + 40;
+            }
+            saveSettings(settings);
+            syncDepthControlsUi();
+            pushDepthParamsToWasm();
+        }
+        if (nearIn) nearIn.addEventListener('input', onDepthSliderChange);
+        if (farIn) farIn.addEventListener('input', onDepthSliderChange);
+        if (intIn) intIn.addEventListener('input', onDepthSliderChange);
         /* Apply settings now. pushModeToWasm() is a no-op if the wasm
          * runtime hasn't initialized yet; we re-push from
          * onRuntimeInitialized so the C side picks up the saved mode
@@ -297,6 +354,7 @@
             var prev = Module.onRuntimeInitialized;
             Module.onRuntimeInitialized = function () {
                 if (prev) try { prev(); } catch (e) {}
+                pushDepthParamsToWasm();
                 pushModeToWasm(settings.mode);
             };
         }
