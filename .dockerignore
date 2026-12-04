@@ -1,0 +1,9 @@
+.git
+pc/build*
+orig
+build
+*.iso
+*.gcm
+*.ciso
+*.rvz
+node_modules

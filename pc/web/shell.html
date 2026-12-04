@@ -145,7 +145,13 @@
     </div>
 
     <div id="rom-picker" aria-hidden="true">
-        <h1>Slider – A Web Port of Animal Crossing (GameCube)</h1>
+        <div class="server-header">
+            <h1>Slider – Animal Crossing (GameCube)</h1>
+            <div id="server-user-bar">
+                <span id="server-user-info"></span>
+                <a class="server-signout" href="/auth/logout">Sign out</a>
+            </div>
+        </div>
         <div id="webkit-warning" role="alert" style="display:none">
             <strong>Warning:</strong> Safari and <b>all</b> iOS browsers have a known
             memory leak (<a href="https://bugs.webkit.org/show_bug.cgi?id=304810"
@@ -154,13 +160,18 @@
             For a stable session try a Chrome, Edge, or any other Chromium-based browser
             on a desktop OS or Chrome on Android.
         </div>
-        <ol id="rom-instructions">
-            <li>Although this is a port and not an emulator, no assets are distributed here. A disc image file of AC is still necessary to play the game for this reason.</li>
-            <li>Thank you to <a href="https://github.com/ACreTeam/ac-decomp">ACreTeam</a> and <a href="https://github.com/flyngmt/ACGC-PC-Port">flyngmt</a> for their work on the decomp and PC port of ACGC, on which this project is built on top of.</li>
-            <li>This software is provided as-is, without warranty of any kind. There's no guarantee it won't corrupt your save data at some point, so export your save data as often as necessary. I have not playtested the entire game, at this stage there are very likely to be places where the game crashes before you have an opportunity to save.</li>
-            <li id="rom-install-item">This page is a PWA (Progressive Web App) which means you can save it locally on your device for an app-like experience with offline support. <button id="rom-install-btn" type="button" style="display:none">Install</button><span id="rom-install-hint" style="display:none">Tap your browser's <em>Share</em> menu and choose <strong>Add to Home Screen</strong>, </span><span id="rom-install-fallback">Open your browser's menu and press Install / Add to Home Screen.</span></li>
-        </ol>
-        <label id="rom-drop" for="rom-file">
+
+        <div id="server-rom-box">
+            <div class="server-rom-row">
+                <div>
+                    <div id="server-rom-text">Checking server disc image…</div>
+                    <div id="server-rom-hint"></div>
+                </div>
+                <button id="server-rom-retry" class="rom-saves-btn" type="button" style="display:none">Check Again</button>
+            </div>
+        </div>
+
+        <label id="rom-drop" for="rom-file" style="display:none">
             <div class="primary">Drag a USA (GAFE01 Rev 0) disc image here, or click to select</div>
             <div class="secondary">.iso · .gcm · .ciso — stays on your device</div>
             <input id="rom-file" type="file" accept=".iso,.gcm,.ciso">
@@ -168,13 +179,25 @@
         <div id="rom-runtime-status"></div>
         <div id="rom-status"></div>
 
-        <div id="rom-saves">
+        <div id="server-slots">
+            <div class="server-slots-header">
+                <div>
+                    <div class="rom-saves-heading">Persistent Save Slots (underscore)</div>
+                    <div class="rom-saves-help">Saves sync automatically to underscore whenever you save in-game. Pick a slot before playing, or switch anytime in Settings.</div>
+                </div>
+                <button id="server-slot-new" class="rom-saves-btn" type="button">+ New Slot</button>
+            </div>
+            <div id="server-slots-list" class="server-slots-list"></div>
+            <div id="server-slots-status" class="rom-saves-status"></div>
+        </div>
+
+        <div id="rom-saves" style="display:none">
             <div class="rom-saves-heading">Memory card slots (optional)</div>
             <div class="rom-saves-help">Import an existing .gci save before booting. Ignore to start a fresh save.</div>
             <div class="rom-saves-grid">
                 <div class="rom-saves-slot" data-slot="a">
                     <div class="rom-saves-slot-label">Slot A</div>
-                    <div class="rom-saves-slot-state checking"><svg class="status-spinner" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect width="6" height="14" x="1"  y="4" fill="currentColor"><animate id="SVGslot9ovaHbIP" fill="freeze" attributeName="opacity" begin="0;SVGslota89dAd4w.end-0.25s" dur="0.75s" values="1;.2"/></rect><rect width="6" height="14" x="9"  y="4" fill="currentColor" opacity=".4"><animate fill="freeze" attributeName="opacity" begin="SVGslot9ovaHbIP.begin+0.15s" dur="0.75s" values="1;.2"/></rect><rect width="6" height="14" x="17" y="4" fill="currentColor" opacity=".3"><animate id="SVGslota89dAd4w" fill="freeze" attributeName="opacity" begin="SVGslot9ovaHbIP.begin+0.3s" dur="0.75s" values="1;.2"/></rect></svg><span>Checking…</span></div>
+                    <div class="rom-saves-slot-state checking"><span>Checking…</span></div>
                     <div class="rom-saves-slot-actions">
                         <button class="rom-saves-btn" type="button" id="rom-import-a" style="display:none">Import…</button>
                         <button class="rom-saves-btn" type="button" id="rom-export-a" style="display:none">Export</button>
@@ -183,7 +206,7 @@
                 </div>
                 <div class="rom-saves-slot" data-slot="b">
                     <div class="rom-saves-slot-label">Slot B</div>
-                    <div class="rom-saves-slot-state checking"><svg class="status-spinner" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect width="6" height="14" x="1"  y="4" fill="currentColor"><animate id="SVGslot9ovaHbIP" fill="freeze" attributeName="opacity" begin="0;SVGslota89dAd4w.end-0.25s" dur="0.75s" values="1;.2"/></rect><rect width="6" height="14" x="9"  y="4" fill="currentColor" opacity=".4"><animate fill="freeze" attributeName="opacity" begin="SVGslot9ovaHbIP.begin+0.15s" dur="0.75s" values="1;.2"/></rect><rect width="6" height="14" x="17" y="4" fill="currentColor" opacity=".3"><animate id="SVGslota89dAd4w" fill="freeze" attributeName="opacity" begin="SVGslot9ovaHbIP.begin+0.3s" dur="0.75s" values="1;.2"/></rect></svg><span>Checking…</span></div>
+                    <div class="rom-saves-slot-state checking"><span>Checking…</span></div>
                     <div class="rom-saves-slot-actions">
                         <button class="rom-saves-btn" type="button" id="rom-import-b" style="display:none">Import…</button>
                         <button class="rom-saves-btn" type="button" id="rom-export-b" style="display:none">Export</button>
@@ -195,8 +218,15 @@
             <input id="rom-saves-file" type="file" accept=".gci" style="display:none">
         </div>
 
-        <button id="rom-start" type="button" disabled>Start</button>
+        <button id="rom-start" type="button" disabled>Play</button>
+        <div id="rom-install-item" style="display:none">
+            <button id="rom-install-btn" type="button" style="display:none">Install</button>
+            <span id="rom-install-hint" style="display:none"></span>
+            <span id="rom-install-fallback" style="display:none"></span>
+        </div>
     </div>
+    <input id="server-gci-file" type="file" accept=".gci" style="display:none">
+    <div id="server-save-toast" role="status" aria-live="polite"></div>
 
     <button id="tc-style-swap" type="button" aria-label="Toggle touch controls" title="Toggle touch controls (simplified ↔ full)"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.146 15.854a1.207 1.207 0 0 1 1.708 0l1.56 1.56A2 2 0 0 1 15 18.828V21a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-2.172a2 2 0 0 1 .586-1.414zM18.828 15a2 2 0 0 1-1.414-.586l-1.56-1.56a1.207 1.207 0 0 1 0-1.708l1.56-1.56A2 2 0 0 1 18.828 9H21a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1zm-12.242-.586A2 2 0 0 1 5.172 15H3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h2.172a2 2 0 0 1 1.414.586l1.56 1.56a1.207 1.207 0 0 1 0 1.708zM9 3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2.172a2 2 0 0 1-.586 1.414l-1.56 1.56a1.207 1.207 0 0 1-1.708 0l-1.56-1.56A2 2 0 0 1 9 5.172z"/></svg></button>
     <button id="audio-toggle" type="button" aria-label="Toggle audio" title="Mute / unmute audio"><svg class="audio-icon-on" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298zM16 9a5 5 0 0 1 0 6m3.364 3.364a9 9 0 0 0 0-12.728"/></svg><svg class="audio-icon-off" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 9a5 5 0 0 1 .95 2.293m2.414-5.657a9 9 0 0 1 1.889 9.96M2 2l20 20M7 7l-.587.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298V11M9.828 4.172A.686.686 0 0 1 11 4.657v.686"/></svg></button>
@@ -205,13 +235,28 @@
 
     <dialog id="settings-menu" aria-labelledby="settings-title">
         <div class="menu-body">
-            <h2 id="settings-title">Settings</h2>
+            <div class="settings-top-row">
+                <h2 id="settings-title">Settings</h2>
+                <div class="settings-account">
+                    <span id="settings-user-info"></span>
+                    <a class="server-signout" href="/auth/logout">Sign out</a>
+                </div>
+            </div>
 
-            <h3>Saves</h3>
-            <div id="settings-saves" class="rom-saves-grid">
+            <div class="server-slots-header">
+                <h3>Persistent Save Slots</h3>
+                <div class="server-slots-toolbar">
+                    <button id="settings-server-sync-now" class="rom-saves-btn" type="button">Sync Now</button>
+                    <button id="settings-server-slot-new" class="rom-saves-btn" type="button">+ New Slot</button>
+                </div>
+            </div>
+            <div id="settings-server-slots-list" class="server-slots-list"></div>
+            <div id="settings-server-slots-status" class="rom-saves-status"></div>
+
+            <div id="settings-saves" class="rom-saves-grid" style="display:none">
                 <div class="rom-saves-slot" data-slot="a">
                     <div class="rom-saves-slot-label">Slot A</div>
-                    <div class="rom-saves-slot-state checking"><svg class="status-spinner" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect width="6" height="14" x="1"  y="4" fill="currentColor"><animate id="SVGslot9ovaHbIP" fill="freeze" attributeName="opacity" begin="0;SVGslota89dAd4w.end-0.25s" dur="0.75s" values="1;.2"/></rect><rect width="6" height="14" x="9"  y="4" fill="currentColor" opacity=".4"><animate fill="freeze" attributeName="opacity" begin="SVGslot9ovaHbIP.begin+0.15s" dur="0.75s" values="1;.2"/></rect><rect width="6" height="14" x="17" y="4" fill="currentColor" opacity=".3"><animate id="SVGslota89dAd4w" fill="freeze" attributeName="opacity" begin="SVGslot9ovaHbIP.begin+0.3s" dur="0.75s" values="1;.2"/></rect></svg><span>Checking…</span></div>
+                    <div class="rom-saves-slot-state checking"><span>Checking…</span></div>
                     <div class="rom-saves-slot-actions">
                         <button class="rom-saves-btn" type="button" id="settings-import-a" style="display:none">Import…</button>
                         <button class="rom-saves-btn" type="button" id="settings-export-a" style="display:none">Export</button>
@@ -220,7 +265,7 @@
                 </div>
                 <div class="rom-saves-slot" data-slot="b">
                     <div class="rom-saves-slot-label">Slot B</div>
-                    <div class="rom-saves-slot-state checking"><svg class="status-spinner" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect width="6" height="14" x="1"  y="4" fill="currentColor"><animate id="SVGslot9ovaHbIP" fill="freeze" attributeName="opacity" begin="0;SVGslota89dAd4w.end-0.25s" dur="0.75s" values="1;.2"/></rect><rect width="6" height="14" x="9"  y="4" fill="currentColor" opacity=".4"><animate fill="freeze" attributeName="opacity" begin="SVGslot9ovaHbIP.begin+0.15s" dur="0.75s" values="1;.2"/></rect><rect width="6" height="14" x="17" y="4" fill="currentColor" opacity=".3"><animate id="SVGslota89dAd4w" fill="freeze" attributeName="opacity" begin="SVGslot9ovaHbIP.begin+0.3s" dur="0.75s" values="1;.2"/></rect></svg><span>Checking…</span></div>
+                    <div class="rom-saves-slot-state checking"><span>Checking…</span></div>
                     <div class="rom-saves-slot-actions">
                         <button class="rom-saves-btn" type="button" id="settings-import-b" style="display:none">Import…</button>
                         <button class="rom-saves-btn" type="button" id="settings-export-b" style="display:none">Export</button>
@@ -228,7 +273,7 @@
                     </div>
                 </div>
             </div>
-            <div id="save-status" class="rom-saves-status"></div>
+            <div id="save-status" class="rom-saves-status" style="display:none"></div>
             <input id="import-file" type="file" accept=".gci" style="display:none">
 
             <div id="settings-install-section" style="display:none">
@@ -458,6 +503,8 @@
         }
         function setRuntimeStatus(msg, kind) { _renderStatus(runtimeStatusBox, msg, kind); }
         function setRomStatus(msg, kind)     { _renderStatus(statusBox,        msg, kind); }
+        window.setRuntimeStatus = setRuntimeStatus;
+        window.setRomStatus = setRomStatus;
 
         function showRomPicker() {
             pickerEl.classList.add('visible');
@@ -565,6 +612,11 @@
                 if (!statusBox.textContent) setRomStatus('Checking for ROM…', 'loading');
                 return;
             }
+            // Server-hosted mode (shell-server.js) owns the ROM status and Start button.
+            if (typeof window._prepareServerLaunch === 'function') {
+                setRomDropVisible(false);
+                return;
+            }
             var path = '/orig/user-rom.iso';
             try {
                 var st = FS.stat(path);
@@ -583,6 +635,7 @@
         function setRomDropVisible(on) {
             if (dropEl) dropEl.style.display = on ? 'flex' : 'none';
         }
+        window.setRomDropVisible = setRomDropVisible;
         // Expose to wasm via Module global lookup
         window.showRomPicker = showRomPicker;
         // Show the picker eagerly. Status is "Loading runtime…" until FS
@@ -596,6 +649,7 @@
         // The runtime-init path also calls refreshRomStatus() later as
         // a tie-breaker if anything mismatches.
         (function checkPersistedRomEarly() {
+            if (document.getElementById('server-slots')) return;
             if (typeof indexedDB === 'undefined') return;
             // IDBFS stores per mountpoint: pc_web_mount_rom mounts on /orig,
             // so the database is EM_FS_/orig (not EM_FS_<page-path>).
@@ -614,8 +668,8 @@
                     var get   = tx.objectStore('FILE_DATA').get('/orig/user-rom.iso');
                     get.onsuccess = function() {
                         var entry = get.result;
-                        // Don't clobber a status the runtime path has already set.
-                        if (entry && entry.contents && !_romImported) {
+                        // In server mode, shell-server.js controls ROM ETag verification and Start readiness.
+                        if (entry && entry.contents && !_romImported && typeof window._prepareServerLaunch !== 'function') {
                             var size = entry.contents.byteLength || entry.contents.length || 0;
                             setRomDropVisible(false);
                             setRomStatus('ROM ready (' +
@@ -647,6 +701,7 @@
             _romImported = !!on;
             if (startBtn) startBtn.disabled = !_romImported;
         }
+        window.setStartEnabled = setStartEnabled;
         function formatBytes(n) {
             if (n >= 1024*1024*1024) return (n/1024/1024/1024).toFixed(2) + ' GB';
             if (n >= 1024*1024)      return (n/1024/1024).toFixed(1) + ' MB';
@@ -745,8 +800,12 @@
         // loop and dismisses the picker. Only reachable once a valid ROM
         // has been imported (button stays disabled otherwise).
         if (startBtn) {
-            startBtn.addEventListener('click', function() {
+            startBtn.addEventListener('click', async function() {
                 if (!_romImported) return;
+                if (typeof window._prepareServerLaunch === 'function') {
+                    var ok = await window._prepareServerLaunch();
+                    if (!ok) return;
+                }
                 setRomStatus('Loading…');
                 Module.__rom_uploaded = 1;
                 hideRomPicker();
@@ -990,6 +1049,7 @@
             } catch (e) {}
         };
         window.addEventListener('beforeunload', function(e) {
+            if (window._skipBeforeUnload) return;
             if (!_runtimeReady) return;
             if (pickerEl.classList.contains('visible')) return;
             e.preventDefault();
@@ -1131,6 +1191,7 @@
             try { return fn(); }
             finally { reconnectAudio(); }
         }
+        window.withAudioSilenced = withAudioSilenced;
         function reconnectAudio() {
             while (_audioConnections.length) {
                 var conn = _audioConnections.pop();
@@ -1157,6 +1218,7 @@
          calls them later (on user gesture), by which time shell-saves
          has executed. -->
     <script src="shell-saves.js" defer></script>
+    <script src="shell-server.js" defer></script>
     <script type="text/javascript">
 
         // ----- Settings menu -----
@@ -1225,6 +1287,7 @@
         function openMenu() {
             setSaveStatus('');
             refreshSettingsSlots();
+            if (typeof window._onSettingsMenuOpen === 'function') window._onSettingsMenuOpen();
             if (typeof menuEl.showModal === 'function') {
                 menuEl.showModal();
             } else {

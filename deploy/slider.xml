@@ -1,0 +1,51 @@
+<?xml version="1.0"?>
+<Container version="2">
+  <Name>Slider</Name>
+  <Repository>slider:local</Repository>
+  <Registry/>
+  <Network>underscore</Network>
+  <MyIP/>
+  <Shell>sh</Shell>
+  <Privileged>false</Privileged>
+  <Support/>
+  <Project>https://github.com/one-om-jha/slider</Project>
+  <ReadMe/>
+  <Overview>Self-hosted Slider (Animal Crossing GameCube web port) backed by the GameCube disc image on underscore, persistent server-side save slots, Pocket ID OIDC authentication, and Unraid built-in Tailscale Funnel.</Overview>
+  <Category>GameServers:</Category>
+  <WebUI>https://[hostname][magicdns]/</WebUI>
+  <TemplateURL/>
+  <Icon>https://raw.githubusercontent.com/one-om-jha/slider/web-release/pc/web/icon-192.png</Icon>
+  <ExtraParams>--restart unless-stopped</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires/>
+  <Config Name="Data" Target="/data" Default="/mnt/cache/appdata/slider" Mode="rw" Description="Persistent save slots, CISO cache, sessions, secrets, and Tailscale state." Type="Path" Display="always" Required="true" Mask="false">/mnt/cache/appdata/slider</Config>
+  <Config Name="GameCube ROMs" Target="/roms" Default="/mnt/user/games/roms/ngc" Mode="ro" Description="Read-only host directory containing the Animal Crossing (GAFE01 Rev 0) .iso/.gcm/.ciso disc image." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/games/roms/ngc</Config>
+  <Config Name="SLIDER_PORT" Target="SLIDER_PORT" Default="8080" Mode="" Description="Internal HTTP port (must match Tailscale Serve Port)." Type="Variable" Display="always" Required="true" Mask="false">8080</Config>
+  <Config Name="SLIDER_PUBLIC_URL" Target="SLIDER_PUBLIC_URL" Default="https://slider.longhair-fahrenheit.ts.net" Mode="" Description="Public Tailscale Funnel URL used for OIDC callbacks and origin checks." Type="Variable" Display="always" Required="true" Mask="false">https://slider.longhair-fahrenheit.ts.net</Config>
+  <Config Name="SLIDER_OIDC_ISSUER" Target="SLIDER_OIDC_ISSUER" Default="https://id.worsethan.com" Mode="" Description="Public Pocket ID issuer URL." Type="Variable" Display="always" Required="true" Mask="false">https://id.worsethan.com</Config>
+  <Config Name="SLIDER_OIDC_INTERNAL_URL" Target="SLIDER_OIDC_INTERNAL_URL" Default="http://pocket-id:1411" Mode="" Description="Internal Docker URL for server-to-server Pocket ID token/JWKS fetches on the underscore network." Type="Variable" Display="advanced" Required="false" Mask="false">http://pocket-id:1411</Config>
+  <Config Name="TZ" Target="TZ" Default="America/New_York" Mode="" Description="Container timezone." Type="Variable" Display="always" Required="false" Mask="false">America/New_York</Config>
+  <TailscaleEnabled>true</TailscaleEnabled>
+  <TailscaleIsExitNode>false</TailscaleIsExitNode>
+  <TailscaleHostname>slider</TailscaleHostname>
+  <TailscaleExitNodeIP/>
+  <TailscaleSSH>false</TailscaleSSH>
+  <TailscaleUserspaceNetworking>false</TailscaleUserspaceNetworking>
+  <TailscaleLANAccess>false</TailscaleLANAccess>
+  <TailscaleServe>funnel</TailscaleServe>
+  <TailscaleWebUI>https://[hostname][magicdns]/</TailscaleWebUI>
+  <TailscaleServePort>8080</TailscaleServePort>
+  <TailscaleServeTarget/>
+  <TailscaleServeLocalPath/>
+  <TailscaleServeProtocol/>
+  <TailscaleServeProtocolPort/>
+  <TailscaleServePath/>
+  <TailscaleDParams/>
+  <TailscaleParams>--accept-dns=false</TailscaleParams>
+  <TailscaleRoutes/>
+  <TailscaleAcceptRoutes>false</TailscaleAcceptRoutes>
+  <TailscaleStateDir>/data/.tailscale_state</TailscaleStateDir>
+</Container>

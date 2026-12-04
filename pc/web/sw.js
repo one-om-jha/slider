@@ -21,6 +21,7 @@ const CORE_ASSETS = [
     './shell.css',
     './shell-touch.js',
     './shell-saves.js',
+    './shell-server.js',
     './shell-rom.js',
     './shell-postfx.js',
     './shaders/postfx-vs.js',
@@ -79,37 +80,46 @@ self.addEventListener('fetch', (event) => {
     const req = event.request;
     if (req.method !== 'GET') return;
 
+    const url = new URL(req.url);
+    // Never intercept or cache API calls, ROM streams, or Pocket ID auth routes.
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/auth/') || url.pathname === '/health') {
+        return;
+    }
+
+    // Network-first for page navigations so Pocket ID auth redirects work reliably.
+    if (req.mode === 'navigate') {
+        event.respondWith(
+            fetch(req)
+                .then((res) => {
+                    if (res && res.ok && !res.redirected && res.type === 'basic') {
+                        const copy = res.clone();
+                        caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
+                    }
+                    return res;
+                })
+                .catch(() =>
+                    caches.match('./index.html', { ignoreSearch: true })
+                        .then((cached) => cached || caches.match('./', { ignoreSearch: true }))
+                )
+        );
+        return;
+    }
+
     const tryCache = (matchOpts) =>
         caches.match(req, matchOpts || { ignoreSearch: true });
-
-    const navFallback = () =>
-        caches.match('./index.html', { ignoreSearch: true })
-            .then((cached) => cached || caches.match('./', { ignoreSearch: true }));
 
     event.respondWith(
         tryCache().then((cached) => {
             if (cached) return cached;
             return fetch(req)
                 .then((res) => {
-                    if (res && res.ok && res.type === 'basic') {
+                    if (res && res.ok && !res.redirected && res.type === 'basic') {
                         const copy = res.clone();
                         caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
-                        return res;
-                    }
-                    // Network responded with an error status. For
-                    // navigation requests, prefer cached HTML over the
-                    // host's error page so the PWA stays usable.
-                    if (req.mode === 'navigate') {
-                        return navFallback().then((fb) => fb || res);
                     }
                     return res;
                 })
-                .catch(() => {
-                    // True network failure (offline, DNS, TCP). Same
-                    // navigation fallback path.
-                    if (req.mode === 'navigate') return navFallback();
-                    return Response.error();
-                });
+                .catch(() => Response.error());
         })
     );
 });

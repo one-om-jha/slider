@@ -520,6 +520,7 @@ elseif(EMSCRIPTEN)
         "${CMAKE_CURRENT_SOURCE_DIR}/web/shell.css"
         "${CMAKE_CURRENT_SOURCE_DIR}/web/shell-touch.js"
         "${CMAKE_CURRENT_SOURCE_DIR}/web/shell-saves.js"
+        "${CMAKE_CURRENT_SOURCE_DIR}/web/shell-server.js"
         "${CMAKE_CURRENT_SOURCE_DIR}/web/shell-rom.js"
         "${CMAKE_CURRENT_SOURCE_DIR}/web/shell-postfx.js"
     )
@@ -555,6 +556,7 @@ elseif(EMSCRIPTEN)
         "${CMAKE_CURRENT_SOURCE_DIR}/web/shell.css"
         "${CMAKE_CURRENT_SOURCE_DIR}/web/shell-touch.js"
         "${CMAKE_CURRENT_SOURCE_DIR}/web/shell-saves.js"
+        "${CMAKE_CURRENT_SOURCE_DIR}/web/shell-server.js"
         "${CMAKE_CURRENT_SOURCE_DIR}/web/shell-rom.js"
         "${CMAKE_CURRENT_SOURCE_DIR}/web/shell-postfx.js"
         "${CMAKE_CURRENT_SOURCE_DIR}/web/manifest.webmanifest"
