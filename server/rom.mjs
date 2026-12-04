@@ -232,8 +232,16 @@ async function convertIsoToCiso(sourcePath, isoSize, outPath) {
         if (ws.write(buf)) {
           resolve();
         } else {
-          ws.once('drain', resolve);
-          ws.once('error', reject);
+          const onDrain = () => {
+            ws.off('error', onError);
+            resolve();
+          };
+          const onError = (err) => {
+            ws.off('drain', onDrain);
+            reject(err);
+          };
+          ws.once('drain', onDrain);
+          ws.once('error', onError);
         }
       });
 
